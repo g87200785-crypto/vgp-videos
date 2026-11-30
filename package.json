@@ -1,0 +1,13 @@
+{
+  "name": "marketing-bot-publish",
+  "version": "1.0.0",
+  "description": "Genera y publica videos para TikTok, YouTube Shorts, Instagram Reels y Facebook",
+  "main": "local-server.js",
+  "scripts": {
+    "start": "node local-server.js"
+  },
+  "dependencies": {
+    "axios": "^1.7.2",
+    "dotenv": "^16.4.5"
+  }
+}
