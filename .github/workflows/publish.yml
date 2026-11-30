@@ -11,11 +11,23 @@ on:
         description: "Ruta absoluta al video base (en el runner)"
         required: false
         default: ""
+      min_hook_score:
+        description: "Score mínimo del hook (para pasar)"
+        required: false
+        default: '7.5'
+      hook_score:
+        description: "Score del hook a usar (para testear)"
+        required: false
+        default: '7.5'
 
 jobs:
   generate-and-publish:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+
+    env:
+      HOOK_SCORE: ${{ github.event.inputs.hook_score || '7.5' }}
+      MIN_HOOK_SCORE: ${{ github.event.inputs.min_hook_score || '7.5' }}
 
     steps:
       - name: 📂 Checkout repo
