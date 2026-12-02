@@ -59,10 +59,5 @@ jobs:
         run: |
           echo "json=$(cat generated-video-paths.json)" >> $GITHUB_OUTPUT
 
-      - name: 📥 Start local server & publish all videos
-        run: |
-          nohup node local-server.js > server.log 2>&1 &
-          sleep 5
-          node publish_all.js
-          kill $! 2>/dev/null || true
-        # Se ejecuta una sola vez para publicar todos los videos generados
+      - name: 📤 Publish all videos
+        run: node publish-all-inline.js
