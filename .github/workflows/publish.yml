@@ -26,8 +26,8 @@ jobs:
     timeout-minutes: 30
 
     env:
-      HOOK_SCORE: ${{ github.event.inputs.hook_score || '7.5' }}
-      MIN_HOOK_SCORE: ${{ github.event.inputs.min_hook_score || '7.5' }}
+      HOOK_SCORE: '7.5'
+      MIN_HOOK_SCORE: '7.5'
 
     steps:
       - name: 📂 Checkout repo
@@ -58,3 +58,10 @@ jobs:
         id: paths
         run: |
           echo "json=$(cat generated-video-paths.json)" >> $GITHUB_OUTPUT
+
+      - name: 📥 Start local server & publish all videos
+        run: |
+          node local-server.js &
+          sleep 3
+          node publish_all.js
+        # Se ejecuta una sola vez para publicar todos los videos generados
