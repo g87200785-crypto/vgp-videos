@@ -65,6 +65,18 @@ jobs:
       - name: 🔌 Install Selenium
         run: pip install selenium
 
+      - name: Refresh tokens (TikTok + Meta)
+        env:
+          TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
+          TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
+          TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
+          META_APP_ID: ${{ secrets.META_APP_ID }}
+          META_APP_SECRET: ${{ secrets.META_APP_SECRET }}
+          META_TOKEN: ${{ secrets.META_TOKEN }}
+          GH_PAT: ${{ secrets.GH_PAT }}
+          GITHUB_REPOSITORY: g87200785-crypto/vgp-videos
+        run: python token_refresher.py
+
       - name: 📦 Install npm deps
         run: npm ci
 
