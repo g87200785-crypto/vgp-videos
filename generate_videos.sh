@@ -41,34 +41,37 @@ generate_platform() {
 
   if [[ -f "$outfile" ]]; then
     echo "✅ $platform generado: $outfile" >&2
-    echo "$outfile"
+    printf '%s' "$outfile"
   else
     echo "❌ Error generando $platform" >&2
     return 1
   fi
 }
 
-declare -A video_paths
-for p in tiktok youtube instagram facebook; do
-  result=$(generate_platform "$p") || true
-  video_paths["$p"]="$result"
-done
+TIKTOK_VIDEO=""
+YOUTUBE_VIDEO=""
+INSTAGRAM_VIDEO=""
+FACEBOOK_VIDEO=""
 
-# Escribir JSON de rutas (solo el archivo, no stdout)
-{
-  echo "{"
-  first=true
-  for p in tiktok youtube instagram facebook; do
-    if [[ "$first" == true ]]; then
-      first=false
-    else
-      echo ","
-    fi
-    printf '  "%s": "%s"' "$p" "${video_paths[$p]}"
-  done
-  echo ""
-  echo "}"
-} > generated-video-paths.json
+TIKTOK_VIDEO=$(generate_platform "tiktok") || true
+YOUTUBE_VIDEO=$(generate_platform "youtube") || true
+INSTAGRAM_VIDEO=$(generate_platform "instagram") || true
+FACEBOOK_VIDEO=$(generate_platform "facebook") || true
+
+python3 -c "
+import json
+paths = {}
+if '${TIKTOK_VIDEO}' and '${TIKTOK_VIDEO}' != 'None':
+    paths['tiktok'] = '${TIKTOK_VIDEO}'
+if '${YOUTUBE_VIDEO}' and '${YOUTUBE_VIDEO}' != 'None':
+    paths['youtube'] = '${YOUTUBE_VIDEO}'
+if '${INSTAGRAM_VIDEO}' and '${INSTAGRAM_VIDEO}' != 'None':
+    paths['instagram'] = '${INSTAGRAM_VIDEO}'
+if '${FACEBOOK_VIDEO}' and '${FACEBOOK_VIDEO}' != 'None':
+    paths['facebook'] = '${FACEBOOK_VIDEO}'
+with open('generated-video-paths.json', 'w') as f:
+    json.dump(paths, f)
+" 
 
 echo "📄 Archivo generado: generated-video-paths.json" >&2
 cat generated-video-paths.json >&2
