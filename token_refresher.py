@@ -128,6 +128,8 @@ def refresh_meta_token():
 
 def main():
     token = os.getenv("GH_PAT")
+    if token:
+        token = token.strip()
     repo = os.getenv("GITHUB_REPOSITORY", "g87200785-crypto/vgp-videos")
 
     if not token:
