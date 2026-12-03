@@ -63,6 +63,7 @@ jobs:
           python-version: '3.10'
 
       - name: 🔌 Install Selenium
+
         run: pip install selenium
 
       - name: 🌐 Setup Chrome Browser
@@ -93,3 +94,4 @@ jobs:
         run: node publish-all-inline.js
         env:
           AFFILIATE_URL: ${{ github.event.inputs.affiliate_url }}
+
