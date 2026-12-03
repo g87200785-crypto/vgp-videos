@@ -81,17 +81,12 @@ jobs:
         run: npm ci
 
       - name: 🎞️ Generate 4 videos
+        env:
+          BASE_CLIP: ${{ github.event.inputs.base_clip_path || 'media/videos/base.mp4' }}
+          AFFILIATE_URL: ${{ github.event.inputs.affiliate_url || 'https://69383z6jy62sey9b8zon0htq6v.hop.clickbank.net' }}
         run: |
-          if [ -n "${{ github.event.inputs.base_clip_path }}" ]; then
-            BASE_CLIP="${{ github.event.inputs.base_clip_path }}"
-          else
-            BASE_CLIP="media/videos/base.mp4"
-          fi
-          if [ ! -f "$BASE_CLIP" ]; then
-            echo "❌ El clip base no existe en el runner: $BASE_CLIP"
-            exit 1
-          fi
-          node generate_videos.js "$BASE_CLIP" "${{ github.event.inputs.affiliate_url }}"
+          chmod +x generate_videos.sh
+          bash generate_videos.sh "$BASE_CLIP" "$AFFILIATE_URL"
 
       - name: 📥 Read generated paths
         id: paths
