@@ -6,7 +6,7 @@ on:
       affiliate_url:
         description: "URL del afiliado"
         required: true
-        default: ""
+        default: "https://69383z6jy62sey9b8zon0htq6v.hop.clickbank.net"
       base_clip_path:
         description: "Ruta absoluta al video base (en el runner)"
         required: false
@@ -28,6 +28,25 @@ jobs:
     env:
       HOOK_SCORE: '7.5'
       MIN_HOOK_SCORE: '7.5'
+      TIKTOK_ACCESS_TOKEN: ${{ secrets.TIKTOK_ACCESS_TOKEN }}
+      TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
+      TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
+      TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
+      TIKTOK_OAUTH_STATE: ${{ secrets.TIKTOK_OAUTH_STATE }}
+      TIKTOK_TOKEN_EXPIRY: ${{ secrets.TIKTOK_TOKEN_EXPIRY }}
+      YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+      YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+      YOUTUBE_SELENIUM: 'true'
+      INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
+      FACEBOOK_ACCESS_TOKEN: ${{ secrets.FACEBOOK_ACCESS_TOKEN }}
+      FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+      CLOUDINARY_API_KEY: ${{ secrets.CLOUDINARY_API_KEY }}
+      CLOUDINARY_API_SECRET: ${{ secrets.CLOUDINARY_API_SECRET }}
+      CLOUDINARY_NAME: ${{ secrets.CLOUDINARY_NAME }}
+      CLOUDINARY_UPLOAD_PRESET: ${{ secrets.CLOUDINARY_UPLOAD_PRESET }}
+      GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
+      VGP_DATABASE_SHEET_ID: ${{ secrets.VGP_DATABASE_SHEET_ID }}
+      VGP_RENDER_API: ${{ secrets.VGP_RENDER_API }}
 
     steps:
       - name: 📂 Checkout repo
@@ -37,6 +56,17 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '20'
+
+      - name: 🐍 Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: 🔌 Install Selenium
+        run: pip install selenium
+
+      - name: 🌐 Setup Chrome Browser
+        uses: actions/setup-chrome-browser@v2
 
       - name: 📦 Install npm deps
         run: npm ci
@@ -61,3 +91,5 @@ jobs:
 
       - name: 📤 Publish all videos
         run: node publish-all-inline.js
+        env:
+          AFFILIATE_URL: ${{ github.event.inputs.affiliate_url }}
