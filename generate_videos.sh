@@ -9,7 +9,7 @@ BASE_CLIP="${1:-media/videos/base.mp4}"
 AFFILIATE_URL="${2:-https://69383z6jy62sey9b8zon0htq6v.hop.clickbank.net}"
 
 if [[ ! -f "$BASE_CLIP" ]]; then
-  echo "❌ El clip base no existe: $BASE_CLIP"
+  echo "❌ El clip base no existe: $BASE_CLIP" >&2
   exit 1
 fi
 
@@ -36,14 +36,14 @@ generate_platform() {
   vf="$vf,drawtext=enable='between(t,3.0,4.5)':text='${SUB2}':fontsize=34:fontcolor=yellow:x=(w-tw)/2:y=(h-th)/2:box=1:boxcolor=black@0.8:boxborderw=8"
   vf="$vf,drawtext=enable='between(t,4.5,6.0)':text='${SUB3}':fontsize=34:fontcolor=yellow:x=(w-tw)/2:y=(h-th)/2:box=1:boxcolor=black@0.8:boxborderw=8"
 
-  echo "🎬 [$platform] Generando video con overlays de alta conversión..."
-  ffmpeg -y -i "$BASE_CLIP" -vf "$vf" -c:a copy "$outfile" -loglevel error -stats
+  echo "🎬 [$platform] Generando video con overlays de alta conversión..." >&2
+  ffmpeg -y -i "$BASE_CLIP" -vf "$vf" -c:a copy "$outfile" -loglevel error -stats >&2
 
   if [[ -f "$outfile" ]]; then
-    echo "✅ $platform generado: $outfile"
+    echo "✅ $platform generado: $outfile" >&2
     echo "$outfile"
   else
-    echo "❌ Error generando $platform"
+    echo "❌ Error generando $platform" >&2
     return 1
   fi
 }
@@ -54,19 +54,21 @@ for p in tiktok youtube instagram facebook; do
   video_paths["$p"]="$result"
 done
 
-# Escribir JSON de rutas
-echo "{" > generated-video-paths.json
-first=true
-for p in tiktok youtube instagram facebook; do
-  if [[ "$first" == true ]]; then
-    first=false
-  else
-    echo "," >> generated-video-paths.json
-  fi
-  printf '  "%s": "%s"' "$p" "${video_paths[$p]}" >> generated-video-paths.json
-done
-echo "" >> generated-video-paths.json
-echo "}" >> generated-video-paths.json
+# Escribir JSON de rutas (solo el archivo, no stdout)
+{
+  echo "{"
+  first=true
+  for p in tiktok youtube instagram facebook; do
+    if [[ "$first" == true ]]; then
+      first=false
+    else
+      echo ","
+    fi
+    printf '  "%s": "%s"' "$p" "${video_paths[$p]}"
+  done
+  echo ""
+  echo "}"
+} > generated-video-paths.json
 
-echo "📄 Archivo generado: generated-video-paths.json"
-cat generated-video-paths.json
+echo "📄 Archivo generado: generated-video-paths.json" >&2
+cat generated-video-paths.json >&2
