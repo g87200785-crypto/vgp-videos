@@ -1,0 +1,4 @@
+Trigger VGP video generation & publishing workflow
+
+Ejecutado desde MarketingBot - $(date)
+Proceso: generar videos y publicar en YouTube/Facebook/Instagram
