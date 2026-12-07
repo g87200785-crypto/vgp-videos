@@ -23,9 +23,18 @@ jobs:
           pip install google-api-python-client google-auth google-auth-oauthlib requests
 
       - name: Generate videos
-        run: bash vgp-videos/generate_videos.sh base_clip.mp4
+        run: |
+          set -x
+          echo "=== Checking ffprobe ==="
+          which ffprobe || echo "ffprobe not found"
+          ffprobe -version | head -1 || echo "ffprobe version check failed"
+          echo "=== Checking base_clip.mp4 ==="
+          ls -la base_clip.mp4 || echo "base_clip.mp4 not found"
+          echo "=== Running generate script ==="
+          bash vgp-videos/generate_videos.sh base_clip.mp4 || { echo "generate script failed with exit code $?"; exit 1; }
 
       - name: Get YouTube video path
+        if: env.YT_VIDEO != ''
         run: echo "YT_VIDEO=$(python -c \"import json; d=json.load(open('generated-video-paths.json')); print(d['youtube'])\")" >> $GITHUB_ENV
 
       - name: Publish to YouTube
