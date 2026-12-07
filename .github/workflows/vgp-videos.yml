@@ -1,0 +1,41 @@
+name: VGP Video Generation & Publishing
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  generate-and-publish:
+    runs-on: ubuntu-latest
+    env:
+      AFFILIATE_URL: https://69383z6jy62sey9b8zon0htq6v.hop.clickbank.net
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install google-api-python-client google-auth google-auth-oauthlib requests
+
+      - name: Generate videos
+        run: bash vgp-videos/generate_videos.sh base_clip.mp4
+
+      - name: Get YouTube video path
+        run: echo "YT_VIDEO=$(python -c \"import json; d=json.load(open('generated-video-paths.json')); print(d['youtube'])\")" >> $GITHUB_ENV
+
+      - name: Publish to YouTube
+        if: env.YT_VIDEO != ''
+        run: python vgp-videos/publish_native.py youtube "${YT_VIDEO}"
+
+      - name: Publish to Facebook
+        if: env.FB_ACCESS_TOKEN != ''
+        run: python vgp-videos/publish_native.py facebook "${YT_VIDEO}"
+
+      - name: Publish to Instagram
+        if: env.INSTAGRAM_ACCESS_TOKEN != ''
+        run: python vgp-videos/publish_native.py instagram "${YT_VIDEO}"
