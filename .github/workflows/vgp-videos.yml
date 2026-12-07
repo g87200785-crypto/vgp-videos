@@ -9,6 +9,9 @@ jobs:
     runs-on: ubuntu-latest
     env:
       AFFILIATE_URL: https://69383z6jy62sey9b8zon0htq6v.hop.clickbank.net
+      YOUTUBE_ACCESS_TOKEN: ${{ secrets.YOUTUBE_ACCESS_TOKEN }}
+      FB_ACCESS_TOKEN: ${{ secrets.FB_ACCESS_TOKEN }}
+      INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
     steps:
       - uses: actions/checkout@v4
 
@@ -39,13 +42,13 @@ jobs:
           echo "YT_VIDEO=$YT_VIDEO" >> $GITHUB_ENV
 
       - name: Publish to YouTube
-        if: env.YT_VIDEO != ''
+        if: env.YT_VIDEO != '' && env.YOUTUBE_ACCESS_TOKEN != ''
         run: python publish_native.py youtube "${YT_VIDEO}"
 
       - name: Publish to Facebook
-        if: env.FB_ACCESS_TOKEN != ''
+        if: env.YT_VIDEO != '' && env.FB_ACCESS_TOKEN != ''
         run: python publish_native.py facebook "${YT_VIDEO}"
 
       - name: Publish to Instagram
-        if: env.INSTAGRAM_ACCESS_TOKEN != ''
+        if: env.YT_VIDEO != '' && env.INSTAGRAM_ACCESS_TOKEN != ''
         run: python publish_native.py instagram "${YT_VIDEO}"
