@@ -26,25 +26,24 @@ jobs:
         run: |
           set -x
           echo "=== Checking ffprobe ==="
-          which ffprobe || echo "ffprobe not found"
-          ffprobe -version | head -1 || echo "ffprobe version check failed"
+          which ffprobe
+          ffprobe -version | head -1
           echo "=== Checking base_clip.mp4 ==="
-          ls -la base_clip.mp4 || echo "base_clip.mp4 not found"
+          ls -la base_clip.mp4
           echo "=== Running generate script ==="
-          bash vgp-videos/generate_videos.sh base_clip.mp4 || { echo "generate script failed with exit code $?"; exit 1; }
+          bash generate_videos.sh base_clip.mp4 || { echo "generate script failed with exit code $?"; exit 1; }
 
       - name: Get YouTube video path
-        if: env.YT_VIDEO != ''
         run: echo "YT_VIDEO=$(python -c \"import json; d=json.load(open('generated-video-paths.json')); print(d['youtube'])\")" >> $GITHUB_ENV
 
       - name: Publish to YouTube
         if: env.YT_VIDEO != ''
-        run: python vgp-videos/publish_native.py youtube "${YT_VIDEO}"
+        run: python publish_native.py youtube "${YT_VIDEO}"
 
       - name: Publish to Facebook
         if: env.FB_ACCESS_TOKEN != ''
-        run: python vgp-videos/publish_native.py facebook "${YT_VIDEO}"
+        run: python publish_native.py facebook "${YT_VIDEO}"
 
       - name: Publish to Instagram
         if: env.INSTAGRAM_ACCESS_TOKEN != ''
-        run: python vgp-videos/publish_native.py instagram "${YT_VIDEO}"
+        run: python publish_native.py instagram "${YT_VIDEO}"
