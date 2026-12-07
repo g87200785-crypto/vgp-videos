@@ -1,0 +1,4 @@
+Trigger VGP video generation with debug
+
+Date: 2026-12-07T14:00:00Z
+This push triggers the updated workflow with debug output
