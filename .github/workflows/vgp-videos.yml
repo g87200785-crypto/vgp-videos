@@ -34,7 +34,9 @@ jobs:
           bash generate_videos.sh base_clip.mp4 || { echo "generate script failed with exit code $?"; exit 1; }
 
       - name: Get YouTube video path
-        run: echo "YT_VIDEO=$(python -c \"import json; d=json.load(open('generated-video-paths.json')); print(d['youtube'])\")" >> $GITHUB_ENV
+        run: |
+          YT_VIDEO=$(python -c 'import json; d=json.load(open("generated-video-paths.json")); print(d["youtube"])')
+          echo "YT_VIDEO=$YT_VIDEO" >> $GITHUB_ENV
 
       - name: Publish to YouTube
         if: env.YT_VIDEO != ''
