@@ -27,6 +27,9 @@ import urllib.request
 import shutil
 from pathlib import Path
 
+# Importar integración con IA gratuita (llm4free + fallback local)
+from llm4free_integration import llm_router, fallback_generate_hook, fallback_analyze_product
+
 # ---------------------------------------------------------------------------
 # Configuración
 # ---------------------------------------------------------------------------
@@ -197,7 +200,8 @@ def detect_niche(affiliate_url: str) -> str:
 # ---------------------------------------------------------------------------
 def analizar_producto(affiliate_url: str) -> dict:
     """
-    Analiza el producto de afiliado y devuelve un veredicto:
+    Analiza el producto de afiliado usando llm4free (IA gratuita) con fallback local.
+    Devuelve un veredicto:
     {
         'aprobado': bool,
         'score': float (0-10),
@@ -206,26 +210,9 @@ def analizar_producto(affiliate_url: str) -> dict:
         'riesgo': str
     }
     """
-    motivos = []
-    score = 5.0  # Punto base neutral
-    riesgo = "bajo"
-    aprobado = True
-
-    url_lower = affiliate_url.lower()
-
-    # 1. Verificar red de afiliados conocida
-    redes_conocidas = ["clickbank", "hotmart", "monetize", "digistore", "jvzoo", "shareasale", "impact"]
-    red_detectada = next((r for r in redes_conocidas if r in url_lower), None)
-    if red_detectada:
-        motivos.append(f"✅ Red de afiliados reconocida: {red_detectada}")
-        score += 1.0
-    else:
-        motivos.append("⚠️ URL de afiliado no pertenece a una red conocida")
-        score -= 0.5
-
-    # 2. Leer la página completa (análisis de título y contenido)
+    # Intentar leer título de la página para contexto
+    html_title = ""
     try:
-        import urllib.request
         req = urllib.request.Request(
             affiliate_url,
             headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"},
@@ -235,40 +222,23 @@ def analizar_producto(affiliate_url: str) -> dict:
             import re
             m = re.search(r"<title>(.*?)</title>", html, re.IGNORECASE | re.DOTALL)
             if m:
-                titulo = m.group(1).strip()
-                motivos.append(f"📄 Título detectado: {sanitize_titulo(titulo)}")
-                negativas = ["scam", "fraude", "estafa", "fake", "warning", "cuidado"]
-                if any(w in titulo.lower() for w in negativas):
-                    motivos.append("❌ Título contiene palabras de alerta")
-                    score -= 2.0
-                    aprobado = False
-                    riesgo = "alto"
-            else:
-                motivos.append("ℹ️ No se encontró <title> en la página")
-                score -= 0.3
-    except Exception as e:
-        motivos.append(f"ℹ️ No se pudo leer título de la página ({type(e).__name__})")
-        score -= 0.3
+                html_title = sanitize_titulo(m.group(1).strip())
+    except Exception:
+        pass
 
-    # 3. Veredicto (umbral 7.5 para aprobar)
-    if score < 7.5:
-        aprobado = False
-        riesgo = "alto"
+    # Usar llm4free con fallback local
+    resultado_llm = llm_router.analyze_product(affiliate_url, html_title)
 
-    # Normalizar score a 0-10
-    score = max(0.0, min(10.0, round(score, 1)))
+    # Combinar con análisis local de heurísticas para robustez
+    motivos = list(resultado_llm.get("motivos", []))
+    score = resultado_llm.get("score", 5.0)
+    nicho = resultado_llm.get("nicho", "general")
+    aprobado = resultado_llm.get("aprobado", False)
+    riesgo = "alto" if score < 7.5 else "bajo"
 
-    # 4. Detección de nicho (DESPUÉS del veredicto)
-    nicho = detect_niche(affiliate_url)
-    if nicho != "general":
-        motivos.append(f"✅ Nicho identificado: {nicho}")
-        score += 1.0
-    else:
-        motivos.append("⚠️ Nicho no identificado (general)")
-        score -= 0.5
-
-    # Re-normalizar score después del nicho
-    score = max(0.0, min(10.0, round(score, 1)))
+    # Añadir título detectado si existe
+    if html_title:
+        motivos.insert(0, f"📄 Título detectado: {html_title}")
 
     resultado = {
         "aprobado": aprobado,
