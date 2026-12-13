@@ -16,6 +16,19 @@
    OUT_DIR: 'media/videos/generated',
    BASE_CLIP: process.env.BASE_CLIP || 'media/videos/base.mp4',
  };
+ // Cargar configuración viral por red social (generada por boton1_agent.py)
+ let CONFIG_VIRAL = {};
+ try {
+   const fs_cfg = require('fs');
+   const path_cfg = require('path');
+   const cfgPath = path_cfg.resolve('config_viral.json');
+   if (fs_cfg.existsSync(cfgPath)) {
+     CONFIG_VIRAL = JSON.parse(fs_cfg.readFileSync(cfgPath, 'utf8'));
+     console.log(`📄 Config viral cargada: ${Object.keys(CONFIG_VIRAL).join(', ')}`);
+   }
+ } catch (e) {
+   console.log('⚠️ No se pudo leer config_viral.json, usando valores por defecto');
+ }
  let LANDING_URL = SYSTEM_CORE.LANDING_PAGE_URL;
  let UID_COUNTER = 0;
  function log(msg) {
@@ -108,7 +121,31 @@
      return false;
    }
  }
- function generarVideoConOverlay(platform, hookText, ctaText, sub1, sub2, sub3, uid) {
+ function verificarCalidadVideo(videoPath) {
+    try {
+      const res = execSync(`ffprobe -v error -select_streams v:0 -show_entries stream=width,height,duration,codec_name -of csv=p=0 "${videoPath}"`, { encoding: 'utf8' });
+      const parts = res.trim().split(',');
+      if (parts.length < 4) return false;
+      const width = parseInt(parts[0], 10);
+      const height = parseInt(parts[1], 10);
+      const duration = parseFloat(parts[2]);
+      const codec = parts[3];
+      if (width !== 1080 || height !== 1920) {
+        log(`⚠️ Dimensiones incorrectas: ${width}x${height} (se esperaba 1080x1920)`);
+        return false;
+      }
+      if (!duration || duration < 3) {
+        log(`⚠️ Duración insuficiente: ${duration}s`);
+        return false;
+      }
+      log(`✅ Calidad verificada: ${width}x${height}, ${duration}s, codec=${codec}`);
+      return true;
+    } catch (e) {
+      telemetria('verificarCalidadVideo', e);
+      return false;
+    }
+  }
+  function generarVideoConOverlay(platform, hookText, ctaText, sub1, sub2, sub3, uid, audioFile) {
    const outDir = path.resolve(SYSTEM_CORE.OUT_DIR);
    if (!fs.existsSync(outDir)) fs.mkdirSync(outDir, { recursive: true });
    const timestamp = Date.now();
@@ -121,7 +158,7 @@
    vf += `,drawtext=enable='between(t,1.5,3.0)':text='${esc(sub1)}':fontsize=34:fontcolor=yellow:x=(w-tw)/2:y=(h-th)/2:box=1:boxcolor=black@0.8:boxborderw=8`;
    vf += `,drawtext=enable='between(t,3.0,4.5)':text='${esc(sub2)}':fontsize=34:fontcolor=yellow:x=(w-tw)/2:y=(h-th)/2:box=1:boxcolor=black@0.8:boxborderw=8`;
    vf += `,drawtext=enable='between(t,4.5,6.0)':text='${esc(sub3)}':fontsize=34:fontcolor=yellow:x=(w-tw)/2:y=(h-th)/2:box=1:boxcolor=black@0.8:boxborderw=8`;
-   const cmd = `-y -i "${SYSTEM_CORE.BASE_CLIP}" -vf '${vf}' -c:a copy "${outFile}" -loglevel error -stats`;
+   const cmd = `-y -i "${SYSTEM_CORE.BASE_CLIP}" -vf '${vf}' ${audioArg.includes('-map') ? '' : '-i "" '}${audioArg} "${outFile}" -loglevel error -stats`;
    log(`🎬 [${platform}] Generando video con overlays de alta conversión (UID: ${uid})...`);
    const ok = runFFmpeg(cmd);
    if (ok && fs.existsSync(outFile)) {

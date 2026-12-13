@@ -16,12 +16,34 @@ fi
 OUT_DIR="media/videos/generated"
 mkdir -p "$OUT_DIR"
 
-# ===== COPY DE ALTA CONVERSIÓN (probado en campañas reales) =====
-HOOK_TEXT="Deje de trabajar 9-6 y gane \$3,417 en 7 días (sin producto propio)"
-CTA_TEXT="Toque Link en bio y copie mi plantilla gratis"
-SUB1="El error #1 que le mantiene pobre"
-SUB2="Mi máquina de ventas en piloto automático"
-SUB3="Copie y pegue → resultados en 48 h"
+# Nicho detectado (por defecto "general")
+NICHO="${NICHO:-general}"
+
+if [[ "$NICHO" == "finanzas" ]]; then
+  HOOK_TEXT="Deje de trabajar 9-6 y gane $3,417 en 7 días (sin producto propio)"
+  CTA_TEXT="Toque Link en bio y copie mi plantilla gratis"
+  SUB1="El error #1 que le mantiene pobre"
+  SUB2="Mi máquina de ventas en piloto automático"
+  SUB3="Copie y pegue → resultados en 48 h"
+elif [[ "$NICHO" == "salud" ]]; then
+  HOOK_TEXT="Descubra 5 remedios naturales para sentirte mejor hoy"
+  CTA_TEXT="Toque Link en bio y copie mi plan gratuito"
+  SUB1="Los 3 suplementos que todo mundo habla"
+  SUB2="Mi rutina de bienestar en 7 días"
+  SUB3="Copie y pegue → resultados en 48 h"
+elif [[ "$NICHO" == "deporte" ]]; then
+  HOOK_TEXT="Deje de entrenar a ciegas y gane más fácil en 7 días"
+  CTA_TEXT="Toque Link en bio y copie mi plan de entrenamiento gratis"
+  SUB1="Los ejercicios que todo el gym no te dice"
+  SUB2="Mi rutina de fuerza en piloto automático"
+  SUB3="Copie y pegue → resultados en 48 h"
+else
+  HOOK_TEXT="Deje de trabajar 9-6 y gane \$3,417 en 7 días (sin producto propio)"
+  CTA_TEXT="Toque Link en bio y copie mi plantilla gratis"
+  SUB1="El error #1 que le mantiene pobre"
+  SUB2="Mi máquina de ventas en piloto automático"
+  SUB3="Copie y pegue → resultados en 48 h"
+fi
 # ================================================================
 
 generate_platform() {
