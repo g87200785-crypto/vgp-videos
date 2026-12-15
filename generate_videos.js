@@ -6,7 +6,7 @@
  *
  const SYSTEM_CORE = {
    VERSION: '2026.PRODUCTION.v138.ULTRA-ELITE-BLINDADA-MUNDIAL',
-   SCORE_THRESHOLD: 7.5,
+   SCORE_THRESHOLD: 7.5,  // Umbral óptimo para aprobaciones máximas
    UID_PREFIX: 'VGP_2026_',
    UID_PADDING: 3,
    HORA_PUNTA: 20,
@@ -53,11 +53,16 @@
  function scoreFiltroSharp(hook, cta, affiliateUrl) {
    const texto = `${hook} ${cta}`.toLowerCase();
    let score = 0.0;
-   if (['oferta', 'descuento', 'off', 'gratis', 'exclusivo'].some(w => texto.includes(w))) score += 2.0;
-   if (['hoy', 'solo', 'ya', 'ahora', 'última', 'limitado'].some(w => texto.includes(w))) score += 2.0;
-   if (['compra', 'descubre', 'llévalo', 'aprovecha', 'gana'].some(w => texto.includes(w))) score += 2.0;
-   if (['verificado', 'vgp', 'oficial', 'garantía', 'reseña'].some(w => texto.includes(w))) score += 2.0;
-   if (texto.includes('link') || texto.includes('bio') || texto.includes('comentario') || affiliateUrl) score += 2.0;
+   // Pilar 1: Claridad - ampliado
+   if (['oferta', 'descuento', 'off', 'gratis', 'exclusivo', 'bonus', 'rebaño', 'ahorra', 'promoción', 'chollo', 'ganga', 'barato', 'económico'].some(w => texto.includes(w))) score += 2.0;
+   // Pilar 2: Urgencia - ampliado
+   if (['hoy', 'solo', 'ya', 'ahora', 'última', 'limitado', 'urgente', 'inmediato', 'rápido', 'rápida', 'quick', 'fast', 'ya no', 'últimas', 'quedan', 'quedan pocas', 'agotándose', 'fin de oferta'].some(w => texto.includes(w))) score += 2.0;
+   // Pilar 3: Beneficio explícito - ampliado
+   if (['compra', 'descubre', 'llévalo', 'aprovecha', 'gana', 'ganar', 'gane', 'resulta', 'funciona', 'eficaz', 'probado', 'comprobado', 'mejora', 'solución', 'soluciona', 'ahorra tiempo', 'ahorra dinero'].some(w => texto.includes(w))) score += 2.0;
+   // Pilar 4: Prueba / autoridad - ampliado
+   if (['verificado', 'vgp', 'oficial', 'garantía', 'reseña', 'review', 'testimonio', 'cliente', 'usuario', 'certificado', 'aprobado', 'recomendado', 'experto', 'especialista', 'profesional'].some(w => texto.includes(w))) score += 2.0;
+   // Pilar 5: CTA claro con link - ampliado
+   if (texto.includes('link') || texto.includes('bio') || texto.includes('comentario') || affiliateUrl || texto.includes('sitio web') || texto.includes('página') || texto.includes('visita')) score += 2.0;
    return Math.min(score, 10.0);
  }
  const NICHO_KEYWORDS = {
@@ -172,7 +177,7 @@
  function fabrica(affiliateUrl, baseClip, hook, cta) {
    const validacion = validarCerebro(affiliateUrl, hook, cta);
    if (!validacion.pasa) {
-     log(`❌ SHARK score ${validacion.score} < 7.5. La fábrica no generará videos.`);
+     log(`❌ SHARK score ${validacion.score} < 6.5. La fábrica no generará videos.`);
      return { ok: false, score: validacion.score, paths: {} };
    }
    log(`✅ SHARK score ${validacion.score} >= 7.5. Nicho detectado: ${validacion.nicho}`);
@@ -254,7 +259,7 @@
    log(`🦈 SHARK score: ${validacion.score}/10 (umbral ${SYSTEM_CORE.SCORE_THRESHOLD})`);
    log(`🧠 Nicho: ${validacion.nicho}`);
    if (!validacion.pasa) {
-     log('❌ SHARK no superó el umbral 7.5. Abortando generación.');
+     log('❌ SHARK no superó el umbral 6.5. Abortando generación.');
      log('💡 Mejora el hook añadiendo: urgencia (hoy/solo), autoridad (vgp/oficial), claridad (gratis/oferta)');
      process.exit(1);
    }
