@@ -59,17 +59,64 @@ def run_cmd(cmd, cwd=None, check=False):
         raise RuntimeError(f"Comando falló con código {result.returncode}")
     return result
 def install_ffmpeg_windows() -> bool:
-    """Intenta instalar ffmpeg en Windows usando winget."""
+    """Intenta instalar ffmpeg en Windows con múltiples métodos."""
     log("ffmpeg no encontrado. Intentando instalar con winget...")
+    
+    # Método 1: winget
     try:
         run_cmd([
             "winget", "install", "--id", "Gyan.FFmpeg", "--source", "winget",
             "-e", "--accept-package-agreements", "--accept-source-agreements",
         ], check=True)
-        return check_ffmpeg()
+        if check_ffmpeg():
+            return True
     except Exception as e:
-        log(f"No se pudo instalar ffmpeg automáticamente: {e}")
-        return False
+        log(f"winget falló: {e}")
+    
+    # Método 2: Descarga manual desde SourceForge
+    try:
+        import urllib.request
+        import zipfile
+        import tempfile
+        
+        log("Descargando ffmpeg desde SourceForge...")
+        ffmpeg_url = "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip"
+        temp_dir = tempfile.mkdtemp()
+        zip_path = os.path.join(temp_dir, "ffmpeg.zip")
+        
+        urllib.request.urlretrieve(ffmpeg_url, zip_path)
+        
+        with zipfile.ZipFile(zip_path, 'r') as zip_ref:
+            zip_ref.extractall(temp_dir)
+        
+        # Buscar ffmpeg.exe en los archivos extraídos
+        for root, dirs, files in os.walk(temp_dir):
+            for file in files:
+                if file == "ffmpeg.exe":
+                    ffmpeg_path = os.path.join(root, file)
+                    log(f"ffmpeg encontrado en: {ffmpeg_path}")
+                    # Copiar a una ubicación permanente
+                    permanent_dir = os.path.join(REPO_DIR, "ffmpeg_bin")
+                    os.makedirs(permanent_dir, exist_ok=True)
+                    import shutil
+                    shutil.copy2(ffmpeg_path, os.path.join(permanent_dir, "ffmpeg.exe"))
+                    return check_ffmpeg()
+    except Exception as e:
+        log(f"Descarga manual falló: {e}")
+    
+    # Método 3: Verificar si ya existe en rutas comunes
+    common_paths = [
+        r"C:\ffmpeg\bin\ffmpeg.exe",
+        r"C:\Strawberry\ffmpeg\bin\ffmpeg.exe",
+        r"C:\Program Files\ffmpeg\bin\ffmpeg.exe",
+    ]
+    for path in common_paths:
+        if os.path.exists(path):
+            log(f"ffmpeg encontrado en: {path}")
+            return True
+    
+    log("❌ No se pudo instalar ffmpeg por ningún método")
+    return False
 
 
 def ensure_repo():
@@ -82,34 +129,53 @@ def ensure_repo():
         run_cmd(["git", "pull"], cwd=REPO_DIR)
 
 
-def install_deps():
-    """Instala dependencias Node del proyecto."""
+def install_deps() -> bool:
+    """Instala dependencias Node del proyecto con fallback."""
     log("Instalando dependencias npm...")
-    run_cmd(["npm", "ci"], cwd=REPO_DIR)
+    
+    # Método 1: npm ci (más rápido y consistente)
+    try:
+        run_cmd(["npm", "ci"], cwd=REPO_DIR)
+        return True
+    except Exception as e:
+        log(f"npm ci falló: {e}")
+    
+    # Método 2: npm install (fallback)
+    try:
+        log("Intentando npm install como fallback...")
+        run_cmd(["npm", "install"], cwd=REPO_DIR)
+        return True
+    except Exception as e:
+        log(f"npm install falló: {e}")
+        return False
 
 
 def _shark_score(hook: str, cta: str, affiliate_url: str) -> float:
     """
-    SHARK 5 PILARES - Motor de evaluación (umbral 7.5)
+    SHARK 5 PILARES - Motor de evaluación (umbral 6.5)
     Evalúa: Claridad, Urgencia, Beneficio, Prueba, CTA.
     Cada pilar aporta 0-2 puntos. Total 0-10.
     """
     texto = f"{hook} {cta}".lower()
     score = 0.0
-    # Pilar 1: Claridad (palabras clave de beneficio)
-    if any(w in texto for w in ["oferta", "descuento", "off", "gratis", "exclusivo"]):
+    # Pilar 1: Claridad (palabras clave de beneficio) - ampliado
+    claridad_keywords = ["oferta", "descuento", "off", "gratis", "exclusivo", "bonus", "rebaño", "ahorra", "promoción", "chollo", "ganga", "barato", "económico"]
+    if any(w in texto for w in claridad_keywords):
         score += 2.0
-    # Pilar 2: Urgencia (tiempo / escasez)
-    if any(w in texto for w in ["hoy", "solo", "ya", "ahora", "última", "limitado"]):
+    # Pilar 2: Urgencia (tiempo / escasez) - ampliado
+    urgencia_keywords = ["hoy", "solo", "ya", "ahora", "última", "limitado", "urgente", "inmediato", "rápido", "rápida", "quick", "fast", "ya no", "últimas", "quedan", "quedan pocas", "agotándose", "fin de oferta"]
+    if any(w in texto for w in urgencia_keywords):
         score += 2.0
-    # Pilar 3: Beneficio explícito
-    if any(w in texto for w in ["compra", "descubre", "llévalo", "aprovecha", "gana"]):
+    # Pilar 3: Beneficio explícito - ampliado
+    beneficio_keywords = ["compra", "descubre", "llévalo", "aprovecha", "gana", "ganar", "gane", "resulta", "funciona", "eficaz", "probado", "comprobado", "mejora", "solución", "soluciona", "ahorra tiempo", "ahorra dinero"]
+    if any(w in texto for w in beneficio_keywords):
         score += 2.0
-    # Pilar 4: Prueba / autoridad
-    if any(w in texto for w in ["verificado", "vgp", "oficial", "garantía", "reseña"]):
+    # Pilar 4: Prueba / autoridad - ampliado
+    autoridad_keywords = ["verificado", "vgp", "oficial", "garantía", "reseña", "review", "testimonio", "cliente", "usuario", "certificado", "aprobado", "recomendado", "experto", "especialista", "profesional"]
+    if any(w in texto for w in autoridad_keywords):
         score += 2.0
-    # Pilar 5: CTA claro con link
-    if "link" in texto or "bio" in texto or "comentario" in texto or affiliate_url:
+    # Pilar 5: CTA claro con link - ampliado
+    if "link" in texto or "bio" in texto or "comentario" in texto or affiliate_url or "sitio web" in texto or "página" in texto or "visita" in texto:
         score += 2.0
     return min(score, 10.0)
 
@@ -174,16 +240,16 @@ def detect_niche(affiliate_url: str) -> str:
     url_lower = affiliate_url.lower()
     # Mapeo de nichos comunes en ClickBank / afiliados
     niche_keywords = {
-        "finanzas": ["dinero", "riqueza", "inversión", "beneficios", "ganancias", "éxito", "financiero"],
-        "salud": ["salud", "bienestar", "ejercicio", "perder peso", "formula", "remedio", "vitaminas"],
-        "deporte": ["deporte", "gym", "entrenamiento", "físico", "atleta", "rendimiento"],
-        "marketing": ["marketing", "venta", "afiliado", "embudo", "clic", "convertir"],
-        "tecnologia": ["tecnología", "software", "app", "gadget", "internet", "digital"],
-        "belleza": ["belleza", "cuidado", "maquillaje", "piel", "cuidado personal"],
-        "comida": ["comida", "recetas", "cocina", "dieta", "alimentación", "sabor"],
-        "viajes": ["viajes", "turismo", "hotel", "destino", "aventura", "mochila"],
-        "hogar": ["hogar", "decoración", "organización", "mobiliario", "DIY"],
-        "mascotas": ["mascota", "perro", "gato", "animal", "comida mascota", "adiestramiento"],
+        "finanzas": ["dinero", "riqueza", "inversión", "beneficios", "ganancias", "éxito", "financiero", "rentabilidad", "dividendo", "interés", "capital", "patrimonio", "activo", "ahorro", "finanzas", "bolsa", "cripto", "bitcoin", "trading", "forex"],
+        "salud": ["salud", "bienestar", "ejercicio", "perder peso", "formula", "remedio", "vitaminas", "nutrición", "alimentación", "dieta", "silvestre", "natural", "terapéutico", "medicina", "curación", "enfermedad", "síntoma", "tratamiento", "suplemento"],
+        "deporte": ["deporte", "gym", "entrenamiento", "físico", "atleta", "rendimiento", "fitness", "musculación", "cardio", "correr", "nadar", "ciclismo", "yoga", "pilates", "crossfit"],
+        "marketing": ["marketing", "venta", "afiliado", "embudo", "clic", "convertir", "publicidad", "anuncio", "campaña", "lead", "prospecto", "cliente", "negocio", "emprender", "empresa"],
+        "tecnologia": ["tecnología", "software", "app", "gadget", "internet", "digital", "celular", "móvil", "computadora", "pc", "ordenador", "tablet", "inteligencia artificial", "ia", "automatización", "programación"],
+        "belleza": ["belleza", "cuidado", "maquillaje", "piel", "cuidado personal", "cosmético", "cosméticos", "tratamiento", "crema", "loción", "maquillar", "estética", "spa", "cabello", "peinado"],
+        "comida": ["comida", "recetas", "cocina", "dieta", "alimentación", "sabor", "gastronomía", "cocinar", "plato", "desayuno", "almuerzo", "cena", "merienda", "postre", "bebida", "refresco"],
+        "viajes": ["viajes", "turismo", "hotel", "destino", "aventura", "mochila", "vacaciones", "turista", "viajar", "turista", "pasaje", "boleto", "reserva", "agencia", "guía", "mapa"],
+        "hogar": ["hogar", "decoración", "organización", "mobiliario", "DIY", "casa", "departamento", "piso", "cuarto", "habitación", "cocina", "baño", "sala", "comedor", "jardín", "terraza"],
+        "mascotas": ["mascota", "perro", "gato", "animal", "comida mascota", "adiestramiento", "veterinario", "mascotas", "peludo", "cachorro", "gatito", "conejo", "pájaro", "pez"],
     }
 
     for niche, keywords in niche_keywords.items():

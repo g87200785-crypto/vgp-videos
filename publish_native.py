@@ -8,11 +8,55 @@ from pathlib import Path
 # ---------------------------------------------------------------------------
 # Variables de entorno usadas (GitHub Secrets / .env):
 #   YOUTUBE_CLIENT_ID, YOUTUBE_CLIENT_SECRET, YOUTUBE_REFRESH_TOKEN
-#   TIKTOK_ACCESS_TOKEN, INSTAGRAM_ACCESS_TOKEN, FACEBOOK_ACCESS_TOKEN, FB_PAGE_ID
+#   TIKTOK_ACCESS_TOKEN, INSTAGRAM_ACCESS_TOKEN, FACEBOOK_ACCESS_TOKEN, FB_PAGE_ID, INSTAGRAM_USER_ID
 # ---------------------------------------------------------------------------
 
 SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
 TOKEN_URI = "https://oauth2.googleapis.com/token"
+
+
+def validar_tokens_requeridos(platform: str) -> tuple[bool, str]:
+    """
+    Valida que los tokens requeridos estén presentes antes de publicar.
+    Devuelve (True, mensaje) si todo está OK, o (False, mensaje_error) si falta algo.
+    """
+    if platform == "youtube":
+        client_id = os.getenv("YOUTUBE_CLIENT_ID")
+        client_secret = os.getenv("YOUTUBE_CLIENT_SECRET")
+        refresh_token = os.getenv("YOUTUBE_REFRESH_TOKEN")
+        if not client_id:
+            return False, "Falta YOUTUBE_CLIENT_ID"
+        if not client_secret:
+            return False, "Falta YOUTUBE_CLIENT_SECRET"
+        if not refresh_token:
+            return False, "Falta YOUTUBE_REFRESH_TOKEN"
+        return True, "Tokens YouTube OK"
+
+    elif platform == "tiktok":
+        access_token = os.getenv("TIKTOK_ACCESS_TOKEN")
+        if not access_token:
+            return False, "Falta TIKTOK_ACCESS_TOKEN"
+        return True, "Token TikTok OK"
+
+    elif platform == "instagram":
+        access_token = os.getenv("INSTAGRAM_ACCESS_TOKEN")
+        ig_user_id = os.getenv("INSTAGRAM_USER_ID")
+        if not access_token:
+            return False, "Falta INSTAGRAM_ACCESS_TOKEN"
+        if not ig_user_id:
+            return False, "Falta INSTAGRAM_USER_ID"
+        return True, "Tokens Instagram OK"
+
+    elif platform == "facebook":
+        page_id = os.getenv("FB_PAGE_ID")
+        access_token = os.getenv("FACEBOOK_ACCESS_TOKEN")
+        if not page_id:
+            return False, "Falta FB_PAGE_ID"
+        if not access_token:
+            return False, "Falta FACEBOOK_ACCESS_TOKEN"
+        return True, "Tokens Facebook OK"
+
+    return True, "Plataforma desconocida, sin validación"
 
 
 def _safe_publish(platform, video_path, uid):
@@ -20,6 +64,13 @@ def _safe_publish(platform, video_path, uid):
     Intenta publicar el video en la plataforma dada.
     Devuelve True si el envío se realizó correctamente.
     """
+    # Validar tokens antes de intentar publicar
+    token_ok, token_msg = validar_tokens_requeridos(platform)
+    if not token_ok:
+        print(f"❌ {platform}: {token_msg}")
+        return False
+    print(f"✅ {platform}: {token_msg}")
+
     try:
         hook_score = float(os.getenv('HOOK_SCORE', '0'))
         min_score = float(os.getenv('MIN_HOOK_SCORE', '0'))
